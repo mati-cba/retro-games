@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retro Gaming Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #050d1a;
+    --bg2:       #071224;
+    --card:      #0a1a2e;
+    --card2:     #0d2040;
+    --cyan:      #00e5ff;
+    --cyan2:     #00bcd4;
+    --magenta:   #e040fb;
+    --magenta2:  #ab47bc;
+    --purple:    #7c4dff;
+    --green:     #00e676;
+    --yellow:    #ffd740;
+    --text:      #e8f4fd;
+    --text2:     #7eb8d4;
+    --border:    rgba(0,229,255,0.18);
+    --border2:   rgba(224,64,251,0.18);
+    --glow-c:    0 0 18px rgba(0,229,255,0.25);
+    --glow-m:    0 0 18px rgba(224,64,251,0.25);
+    --font-head: 'Orbitron', monospace;
+    --font-body: 'Rajdhani', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 14px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE overlay ── */
+  body::before {
+    content:'';
+    position:fixed; inset:0; pointer-events:none; z-index:999;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed; left:0; top:0; bottom:0; width:190px;
+    background: linear-gradient(180deg, #071224 0%, #050d1a 100%);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    z-index: 10; padding: 0 0 20px 0;
+  }
+
+  .logo-area {
+    padding: 24px 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: var(--font-head);
+    font-size: 13px; font-weight:900;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+    text-shadow: 0 0 12px rgba(0,229,255,0.5);
+    line-height: 1.3;
+  }
+  .logo-sub {
+    font-size: 10px; color: var(--text2);
+    margin-top: 4px; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+
+  .pixel-robot {
+    margin: 20px auto 0;
+    width: 120px; height: 120px;
+  }
+
+  .nav { padding: 16px 12px; display: flex; flex-direction: column; gap: 6px; flex:1; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border-radius: 6px;
+    cursor: pointer; font-weight: 600; font-size: 14px;
+    letter-spacing: 0.04em; transition: all 0.2s;
+    border: 1px solid transparent; color: var(--text2);
+    text-transform: uppercase;
+  }
+  .nav-item.active {
+    background: rgba(0,229,255,0.1);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: var(--glow-c);
+  }
+  .nav-item:hover:not(.active) {
+    background: rgba(255,255,255,0.04);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .nav-icon { font-size: 16px; }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 190px;
+    padding: 0 20px 20px;
+    min-height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 16px; padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .filter-group { display: flex; align-items: center; gap: 8px; }
+  .filter-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .filter-select {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-body);
+    font-size: 13px; padding: 5px 28px 5px 10px;
+    border-radius: 4px; cursor: pointer; outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300e5ff'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .filter-select:focus { border-color: var(--cyan); box-shadow: var(--glow-c); }
+
+  /* ── GRID ── */
+  .grid { display: grid; gap: 14px; }
+
+  .row-kpi    { grid-template-columns: repeat(4,1fr); }
+  .row-mid    { grid-template-columns: 1fr 1.4fr 1fr; }
+  .row-bottom { grid-template-columns: 1.6fr 1fr; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity:0.6;
+  }
+  .card.magenta::before { background: linear-gradient(90deg, transparent, var(--magenta), transparent); }
+  .card.purple::before  { background: linear-gradient(90deg, transparent, var(--purple), transparent); }
+  .card.green::before   { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+
+  .card-title {
+    font-family: var(--font-head);
+    font-size: 10px; font-weight: 700;
+    color: var(--cyan); letter-spacing: 0.08em;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  .card.magenta .card-title { color: var(--magenta); }
+  .card.purple  .card-title { color: var(--purple); }
+  .card.green   .card-title { color: var(--green); }
+
+  /* ── KPI ── */
+  .kpi-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; margin-bottom:10px;
+    background: rgba(0,229,255,0.12);
+    border: 1px solid rgba(0,229,255,0.3);
+  }
+  .kpi-icon.mg { background:rgba(224,64,251,0.12); border-color:rgba(224,64,251,0.3); }
+  .kpi-icon.pu { background:rgba(124,77,255,0.12); border-color:rgba(124,77,255,0.3); }
+  .kpi-icon.gn { background:rgba(0,230,118,0.12);  border-color:rgba(0,230,118,0.3); }
+
+  .kpi-label { font-size:10px; color:var(--text2); text-transform:uppercase; letter-spacing:0.08em; }
+  .kpi-val {
+    font-family: var(--font-head);
+    font-size: 26px; font-weight:900;
+    color: var(--cyan);
+    text-shadow: 0 0 16px rgba(0,229,255,0.4);
+    margin: 2px 0 2px;
+    letter-spacing: -0.02em;
+  }
+  .kpi-val.mg { color:var(--magenta); text-shadow:0 0 16px rgba(224,64,251,0.4); }
+  .kpi-val.pu { color:var(--purple);  text-shadow:0 0 16px rgba(124,77,255,0.4); }
+  .kpi-val.gn { color:var(--green);   text-shadow:0 0 16px rgba(0,230,118,0.4); }
+  .kpi-sub { font-size:11px; color:var(--text2); }
+
+  /* ── DONUT ── */
+  .donut-wrap { display:flex; align-items:center; gap:16px; }
+  .donut-legend { flex:1; display:flex; flex-direction:column; gap:6px; }
+  .legend-row { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .legend-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .legend-name { flex:1; color:var(--text2); }
+  .legend-pct  { color:var(--text); font-weight:600; }
+
+  /* ── BAR CHART ── */
+  .bar-chart { display:flex; flex-direction:column; gap:8px; }
+  .bc-row { display:flex; align-items:center; gap:8px; }
+  .bc-label { width:110px; font-size:12px; color:var(--text2); text-align:right; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bc-track { flex:1; height:14px; background:rgba(255,255,255,0.05); border-radius:3px; overflow:hidden; position:relative; }
+  .bc-fill  { height:100%; border-radius:3px; position:relative; transition: width 1s ease; }
+  .bc-fill::after { content:''; position:absolute; top:0; left:0; right:0; height:50%; background:rgba(255,255,255,0.12); border-radius:3px 3px 0 0; }
+  .bc-val   { width:44px; font-size:11px; font-weight:700; color:var(--text); text-align:right; flex-shrink:0; }
+
+  /* ── TOP 10 ── */
+  .top10 { display:flex; flex-direction:column; gap:0; }
+  .top-row {
+    display:flex; align-items:center; gap:8px;
+    padding: 6px 0; border-bottom:1px solid rgba(255,255,255,0.04);
+    font-size:12px;
+  }
+  .top-row:last-child { border-bottom:none; }
+  .top-rank { width:18px; font-size:11px; color:var(--text2); flex-shrink:0; }
+  .top-name { flex:1; color:var(--text); }
+  .top-bar-wrap { width:110px; height:10px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden; flex-shrink:0; }
+  .top-bar { height:100%; background:var(--cyan); border-radius:2px; }
+  .top-val { width:42px; text-align:right; color:var(--cyan); font-weight:700; font-size:11px; flex-shrink:0; }
+
+  /* ── RATING ── */
+  .rating-wrap { display:flex; align-items:center; gap:16px; }
+  .rating-ring { position:relative; width:80px; height:80px; flex-shrink:0; }
+  .rating-ring svg { transform:rotate(-90deg); }
+  .rating-center {
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:9px; color:var(--magenta);
+  }
+  .rating-center .star { font-size:20px; }
+  .rating-num { font-family:var(--font-head); font-size:36px; font-weight:900; color:var(--text); line-height:1; }
+  .rating-delta { font-size:12px; color:var(--green); margin-top:2px; }
+  .rating-stars { font-size:20px; margin-top:6px; color:var(--yellow); letter-spacing:2px; }
+  .rating-sub { font-size:11px; color:var(--text2); margin-top:4px; }
+
+  /* ── TIMELINE ── */
+  .timeline-wrap { position:relative; height:140px; margin-top:4px; }
+  canvas { display:block; }
+
+  /* ── PLATFORM PILLS ── */
+  .platform-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+  .plat-pill {
+    padding: 6px 12px; border-radius:20px; font-size:11px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.06em;
+    border: 1px solid; cursor:default;
+  }
+
+  /* ── REGION ── */
+  .region-list { display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+  .region-row  { display:flex; align-items:center; gap:10px; font-size:12px; }
+  .region-flag { font-size:18px; flex-shrink:0; }
+  .region-name { flex:1; color:var(--text2); }
+  .region-track { width:120px; height:8px; background:rgba(255,255,255,0.07); border-radius:4px; overflow:hidden; }
+  .region-fill  { height:100%; border-radius:4px; }
+  .region-val   { width:36px; text-align:right; font-weight:700; color:var(--text); font-size:11px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width:900px){
+    .sidebar { width:56px; }
+    .sidebar .logo-title, .sidebar .logo-sub, .sidebar .pixel-robot, .nav-item span { display:none; }
+    .main { margin-left:56px; }
+    .row-kpi    { grid-template-columns:1fr 1fr; }
+    .row-mid    { grid-template-columns:1fr 1fr; }
+    .row-bottom { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-title">RETRO<br>GAMING</div>
+    <div class="logo-sub">Analytics Hub</div>
+  </div>
+
+  <!-- pixel robot SVG -->
+  <svg class="pixel-robot" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect x="24" y="4"  width="16" height="4"  fill="#00e5ff" opacity="0.6"/>
+    <rect x="20" y="8"  width="24" height="20" fill="#0a2a4a"/>
+    <rect x="20" y="8"  width="24" height="20" fill="none" stroke="#00e5ff" stroke-width="1"/>
+    <rect x="24" y="12" width="6"  height="6"  fill="#00e5ff" opacity="0.9"/>
+    <rect x="34" y="12" width="6"  height="6"  fill="#e040fb" opacity="0.9"/>
+    <rect x="26" y="22" width="12" height="2"  fill="#00e5ff" opacity="0.5"/>
+    <rect x="16" y="12" width="4"  height="8"  fill="#071830"/>
+    <rect x="16" y="12" width="4"  height="8"  fill="none" stroke="#00e5ff" stroke-width="0.5"/>
+    <rect x="44" y="12" width="4"  height="8"  fill="#071830"/>
+    <rect x="44" y="12" width="4"  height="8"  fill="none" stroke="#00e5ff" stroke-width="0.5"/>
+    <rect x="18" y="28" width="28" height="24" fill="#0a2a4a"/>
+    <rect x="18" y="28" width="28" height="24" fill="none" stroke="#e040fb" stroke-width="1"/>
+    <rect x="22" y="32" width="8"  height="12" fill="#071830" stroke="#00e5ff" stroke-width="0.5"/>
+    <rect x="34" y="32" width="8"  height="12" fill="#071830" stroke="#00e5ff" stroke-width="0.5"/>
+    <rect x="23" y="35" width="6"  height="2"  fill="#00e5ff" opacity="0.7"/>
+    <rect x="23" y="39" width="6"  height="2"  fill="#00e5ff" opacity="0.4"/>
+    <rect x="35" y="35" width="6"  height="2"  fill="#e040fb" opacity="0.7"/>
+    <rect x="35" y="39" width="6"  height="2"  fill="#e040fb" opacity="0.4"/>
+    <rect x="22" y="52" width="8"  height="10" fill="#071830" stroke="#7c4dff" stroke-width="0.5"/>
+    <rect x="34" y="52" width="8"  height="10" fill="#071830" stroke="#7c4dff" stroke-width="0.5"/>
+    <rect x="20" y="60" width="10" height="2"  fill="#7c4dff" opacity="0.6"/>
+    <rect x="34" y="60" width="10" height="2"  fill="#7c4dff" opacity="0.6"/>
+  </svg>
+
+  <nav class="nav">
+    <div class="nav-item active"><span class="nav-icon">📊</span><span>Ventas</span></div>
+    <div class="nav-item"><span class="nav-icon">🎮</span><span>Jugar</span></div>
+    <div class="nav-item"><span class="nav-icon">🏆</span><span>Rankings</span></div>
+    <div class="nav-item"><span class="nav-icon">🌍</span><span>Regiones</span></div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span><span>Config</span></div>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOPBAR FILTERS -->
+  <div class="topbar">
+    <div class="filter-group">
+      <span class="filter-label">Década</span>
+      <select class="filter-select">
+        <option>Todas</option><option>1970s</option><option>1980s</option><option>1990s</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Plataforma</span>
+      <select class="filter-select">
+        <option>Todas</option><option>NES</option><option>SNES</option><option>Arcade</option><option>Game Boy</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Región</span>
+      <select class="filter-select">
+        <option>Global</option><option>Norteamérica</option><option>Europa</option><option>Japón</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <span class="filter-label">Publisher</span>
+      <select class="filter-select">
+        <option>Todos</option><option>Nintendo</option><option>Sega</option><option>Capcom</option><option>Konami</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ROW 1: KPIs -->
+  <div class="grid row-kpi" style="margin-bottom:14px;">
+
+    <div class="card">
+      <div class="kpi-icon">🕹️</div>
+      <div class="kpi-label">Títulos catalogados</div>
+      <div class="kpi-val" id="kpi1">2.847</div>
+      <div class="kpi-sub">era 8-bit & 16-bit</div>
+    </div>
+
+    <div class="card magenta">
+      <div class="kpi-icon mg">💰</div>
+      <div class="kpi-label">Ingresos estimados</div>
+      <div class="kpi-val mg" id="kpi2">4.731,2 M</div>
+      <div class="kpi-sub">USD histórico</div>
+    </div>
+
+    <div class="card purple">
+      <div class="kpi-icon pu">📦</div>
+      <div class="kpi-label">Unidades vendidas</div>
+      <div class="kpi-val pu" id="kpi3">389,4 M</div>
+      <div class="kpi-sub">copias físicas</div>
+    </div>
+
+    <div class="card green">
+      <div class="kpi-icon gn">⭐</div>
+      <div class="kpi-label">Score promedio</div>
+      <div class="kpi-val gn" id="kpi4">7,82</div>
+      <div class="kpi-sub">sobre 10 · metacritic</div>
+    </div>
+
+  </div>
+
+  <!-- ROW 2: DONUT + TIMELINE + RATING -->
+  <div class="grid row-mid" style="margin-bottom:14px;">
+
+    <!-- Donut géneros -->
+    <div class="card">
+      <div class="card-title">Distribución por plataforma</div>
+      <div class="donut-wrap">
+        <canvas id="donutCanvas" width="130" height="130"></canvas>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card">
+      <div class="card-title">Lanzamientos & ventas por año (1975–1995)</div>
+      <div class="timeline-wrap">
+        <canvas id="timeCanvas" width="100%" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- Rating -->
+    <div class="card magenta">
+      <div class="card-title">Score promedio global</div>
+      <div class="rating-wrap">
+        <div class="rating-ring">
+          <svg width="80" height="80" viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(224,64,251,0.15)" stroke-width="8"/>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#e040fb" stroke-width="8"
+              stroke-dasharray="213.6" stroke-dashoffset="46" stroke-linecap="round"/>
+          </svg>
+          <div class="rating-center">⭐</div>
+        </div>
+        <div>
+          <div class="rating-num">7,82</div>
+          <div class="rating-delta">↑ 0,43 vs 1989</div>
+          <div class="rating-stars">★★★★☆</div>
+          <div class="rating-sub" style="color:var(--text2);font-size:11px;margin-top:4px;">(promedio: 7,39)</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:8px;">Distribución de scores</div>
+        <div id="scoreHist"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ROW 3: BAR + TOP10 -->
+  <div class="grid row-bottom" style="margin-bottom:14px;">
+
+    <!-- Barras publishers -->
+    <div class="card">
+      <div class="card-title">Publishers más exitosos — Ingresos USD (M)</div>
+      <div class="bar-chart" id="pubBars"></div>
+    </div>
+
+    <!-- Columna derecha: Top 10 + regiones -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+
+      <div class="card purple">
+        <div class="card-title">Top 8 títulos por ingresos</div>
+        <div class="top10" id="top10"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ROW 4: PLATAFORMAS + REGIONES -->
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:14px;">
+
+    <div class="card">
+      <div class="card-title">Plataformas activas</div>
+      <div class="platform-grid" id="platforms"></div>
+    </div>
+
+    <div class="card magenta">
+      <div class="card-title">Ventas por región</div>
+      <div class="region-list" id="regions"></div>
+    </div>
+
+    <div class="card green">
+      <div class="card-title">Géneros más vendidos</div>
+      <div class="bar-chart" id="genreBars"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ───────────────────────── DATA ─────────────────────────
+const publishers = [
+  { name:'Nintendo',    val:1842, max:1842 },
+  { name:'Namco',       val:640,  max:1842 },
+  { name:'Capcom',      val:528,  max:1842 },
+  { name:'Konami',      val:412,  max:1842 },
+  { name:'Sega',        val:380,  max:1842 },
+  { name:'Taito',       val:248,  max:1842 },
+  { name:'SNK',         val:190,  max:1842 },
+  { name:'Square',      val:143,  max:1842 },
+  { name:'Hudson',      val: 98,  max:1842 },
+];
+
+const top10 = [
+  { name:'Super Mario Bros.', val:820, max:820 },
+  { name:'Tetris',            val:720, max:820 },
+  { name:'Duck Hunt',         val:510, max:820 },
+  { name:'Street Fighter II', val:440, max:820 },
+  { name:'Sonic the Hedgehog',val:390, max:820 },
+  { name:'Pokémon Rojo',      val:340, max:820 },
+  { name:'Donkey Kong',       val:295, max:820 },
+  { name:'Space Invaders',    val:240, max:820 },
+];
+
+const donutData = [
+  { label:'NES',      pct:31, color:'#00e5ff' },
+  { label:'SNES',     pct:22, color:'#e040fb' },
+  { label:'Arcade',   pct:19, color:'#7c4dff' },
+  { label:'Game Boy', pct:15, color:'#00e676' },
+  { label:'Mega Drive',pct:8, color:'#ffd740' },
+  { label:'Otros',    pct:5,  color:'#546e7a' },
+];
+
+const platforms = [
+  { name:'NES',       color:'#00e5ff', bg:'rgba(0,229,255,0.1)' },
+  { name:'SNES',      color:'#e040fb', bg:'rgba(224,64,251,0.1)' },
+  { name:'Game Boy',  color:'#00e676', bg:'rgba(0,230,118,0.1)' },
+  { name:'Arcade',    color:'#7c4dff', bg:'rgba(124,77,255,0.1)' },
+  { name:'Mega Drive',color:'#ffd740', bg:'rgba(255,215,64,0.1)' },
+  { name:'Atari 2600',color:'#ff7043', bg:'rgba(255,112,67,0.1)' },
+  { name:'MSX',       color:'#26c6da', bg:'rgba(38,198,218,0.1)' },
+  { name:'PC Engine', color:'#ab47bc', bg:'rgba(171,71,188,0.1)' },
+];
+
+const regions = [
+  { flag:'🇺🇸', name:'Norteamérica', val:148, pct:38, color:'#00e5ff' },
+  { flag:'🇯🇵', name:'Japón',        val:121, pct:31, color:'#e040fb' },
+  { flag:'🇪🇺', name:'Europa',       val:85,  pct:22, color:'#7c4dff' },
+  { flag:'🌍', name:'Resto mundo',   val:35,  pct:9,  color:'#00e676' },
+];
+
+const genres = [
+  { name:'Plataformas',   val:134, color:'#00e5ff' },
+  { name:'Arcade/Acción', val:98,  color:'#e040fb' },
+  { name:'RPG',           val:72,  color:'#7c4dff' },
+  { name:'Deportes',      val:55,  color:'#00e676' },
+  { name:'Puzzle',        val:30,  color:'#ffd740' },
+];
+
+const scoreHist = [
+  { label:'4–5', val:5  },
+  { label:'5–6', val:11 },
+  { label:'6–7', val:22 },
+  { label:'7–8', val:38 },
+  { label:'8–9', val:18 },
+  { label:'9–10',val:6  },
+];
+
+// ───────────────────────── RENDERS ─────────────────────────
+
+// Publishers bars
+const pubEl = document.getElementById('pubBars');
+publishers.forEach(p => {
+  const pct = (p.val/p.max*100).toFixed(1);
+  pubEl.innerHTML += `
+  <div class="bc-row">
+    <span class="bc-label">${p.name}</span>
+    <div class="bc-track"><div class="bc-fill" style="width:${pct}%;background:linear-gradient(90deg,#7c4dff,#e040fb);"></div></div>
+    <span class="bc-val">${p.val}</span>
+  </div>`;
+});
+
+// Top 10
+const topEl = document.getElementById('top10');
+top10.forEach((t,i) => {
+  const pct = (t.val/t.max*100).toFixed(0);
+  topEl.innerHTML += `
+  <div class="top-row">
+    <span class="top-rank">${i+1}.</span>
+    <span class="top-name">${t.name}</span>
+    <div class="top-bar-wrap"><div class="top-bar" style="width:${pct}%;background:${i<3?'#00e5ff':'#7c4dff'};"></div></div>
+    <span class="top-val">$${t.val}M</span>
+  </div>`;
+});
+
+// Platforms pills
+const platEl = document.getElementById('platforms');
+platforms.forEach(p => {
+  platEl.innerHTML += `<span class="plat-pill" style="color:${p.color};border-color:${p.color};background:${p.bg};">${p.name}</span>`;
+});
+
+// Regions
+const regEl = document.getElementById('regions');
+regions.forEach(r => {
+  regEl.innerHTML += `
+  <div class="region-row">
+    <span class="region-flag">${r.flag}</span>
+    <span class="region-name">${r.name}</span>
+    <div class="region-track"><div class="region-fill" style="width:${r.pct}%;background:${r.color};"></div></div>
+    <span class="region-val">${r.pct}%</span>
+  </div>`;
+});
+
+// Genre bars
+const genEl = document.getElementById('genreBars');
+const genMax = Math.max(...genres.map(g=>g.val));
+genres.forEach(g => {
+  const pct=(g.val/genMax*100).toFixed(0);
+  genEl.innerHTML += `
+  <div class="bc-row">
+    <span class="bc-label">${g.name}</span>
+    <div class="bc-track"><div class="bc-fill" style="width:${pct}%;background:${g.color};"></div></div>
+    <span class="bc-val">${g.val}M</span>
+  </div>`;
+});
+
+// Score histogram
+const shEl = document.getElementById('scoreHist');
+const shMax = Math.max(...scoreHist.map(s=>s.val));
+shEl.innerHTML = '<div style="display:flex;gap:4px;align-items:flex-end;height:48px;">';
+scoreHist.forEach(s => {
+  const h = Math.round(s.val/shMax*44);
+  shEl.innerHTML += `<div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;">
+    <div style="width:100%;height:${h}px;background:linear-gradient(180deg,#e040fb,#7c4dff);border-radius:2px 2px 0 0;"></div>
+  </div>`;
+});
+shEl.innerHTML += '</div><div style="display:flex;gap:4px;margin-top:3px;">';
+scoreHist.forEach(s => {
+  shEl.innerHTML += `<div style="flex:1;text-align:center;font-size:9px;color:#546e7a;">${s.label}</div>`;
+});
+shEl.innerHTML += '</div>';
+
+// ───────────────────────── DONUT CANVAS ─────────────────────────
+(function(){
+  const cv = document.getElementById('donutCanvas');
+  const cx = cv.getContext('2d');
+  const W=130, H=130, cx0=65, cy0=65, OR=56, IR=36;
+  cx.clearRect(0,0,W,H);
+  let start = -Math.PI/2;
+  const total = donutData.reduce((a,d)=>a+d.pct,0);
+  donutData.forEach(d => {
+    const sweep = (d.pct/total)*Math.PI*2;
+    cx.beginPath();
+    cx.moveTo(cx0,cy0);
+    cx.arc(cx0,cy0,OR,start,start+sweep);
+    cx.closePath();
+    cx.fillStyle=d.color;
+    cx.globalAlpha=0.85;
+    cx.fill();
+    cx.globalAlpha=1;
+    start+=sweep;
+  });
+  // inner hole
+  cx.beginPath(); cx.arc(cx0,cy0,IR,0,Math.PI*2); cx.fillStyle='#0a1a2e'; cx.fill();
+  // center label
+  cx.fillStyle='#7eb8d4'; cx.font='9px Rajdhani,sans-serif'; cx.textAlign='center';
+  cx.fillText('PLAT.',cx0,cy0-4);
+  cx.fillStyle='#00e5ff'; cx.font='bold 12px Orbitron,monospace';
+  cx.fillText('6',cx0,cy0+8);
+
+  // Legend
+  const legEl = document.getElementById('donutLegend');
+  donutData.forEach(d => {
+    legEl.innerHTML += `<div class="legend-row">
+      <span class="legend-dot" style="background:${d.color};"></span>
+      <span class="legend-name">${d.label}</span>
+      <span class="legend-pct">${d.pct}%</span>
+    </div>`;
+  });
+})();
+
+// ───────────────────────── TIMELINE CANVAS ─────────────────────────
+(function(){
+  const container = document.querySelector('.timeline-wrap');
+  const cv = document.getElementById('timeCanvas');
+  cv.width  = container.clientWidth  || 460;
+  cv.height = 140;
+  const cx = cv.getContext('2d');
+  const W=cv.width, H=140;
+  const PAD={t:10,b:24,l:30,r:10};
+  const DW=W-PAD.l-PAD.r, DH=H-PAD.t-PAD.b;
+
+  const years   = [1975,1977,1979,1981,1983,1985,1987,1989,1991,1993,1995];
+  const releases = [4,   8,   15,  38,  72,  148, 220, 195, 180, 165, 142];
+  const revenues = [12,  30,  65,  180, 380, 740, 1100,980, 860, 750, 600];
+
+  const maxR = Math.max(...releases);
+  const maxV = Math.max(...revenues);
+  const n    = years.length;
+
+  function xp(i){ return PAD.l + (i/(n-1))*DW; }
+  function yr(v){ return PAD.t + DH - (v/maxR)*DH; }
+  function yv(v){ return PAD.t + DH - (v/maxV)*DH; }
+
+  // Grid lines
+  cx.strokeStyle='rgba(255,255,255,0.05)'; cx.lineWidth=1;
+  for(let i=0;i<4;i++){
+    const y=PAD.t+DH/3*i;
+    cx.beginPath(); cx.moveTo(PAD.l,y); cx.lineTo(W-PAD.r,y); cx.stroke();
+  }
+
+  // Revenue area
+  const grad=cx.createLinearGradient(0,PAD.t,0,PAD.t+DH);
+  grad.addColorStop(0,'rgba(224,64,251,0.4)'); grad.addColorStop(1,'rgba(224,64,251,0)');
+  cx.beginPath();
+  cx.moveTo(xp(0),yv(revenues[0]));
+  revenues.forEach((_,i)=>{ if(i>0) cx.lineTo(xp(i),yv(revenues[i])); });
+  cx.lineTo(xp(n-1),PAD.t+DH); cx.lineTo(xp(0),PAD.t+DH); cx.closePath();
+  cx.fillStyle=grad; cx.fill();
+  cx.beginPath();
+  cx.moveTo(xp(0),yv(revenues[0]));
+  revenues.forEach((_,i)=>{ if(i>0) cx.lineTo(xp(i),yv(revenues[i])); });
+  cx.strokeStyle='#e040fb'; cx.lineWidth=2; cx.stroke();
+
+  // Releases line
+  const grad2=cx.createLinearGradient(0,PAD.t,0,PAD.t+DH);
+  grad2.addColorStop(0,'rgba(0,229,255,0.3)'); grad2.addColorStop(1,'rgba(0,229,255,0)');
+  cx.beginPath();
+  cx.moveTo(xp(0),yr(releases[0]));
+  releases.forEach((_,i)=>{ if(i>0) cx.lineTo(xp(i),yr(releases[i])); });
+  cx.lineTo(xp(n-1),PAD.t+DH); cx.lineTo(xp(0),PAD.t+DH); cx.closePath();
+  cx.fillStyle=grad2; cx.fill();
+  cx.beginPath();
+  cx.moveTo(xp(0),yr(releases[0]));
+  releases.forEach((_,i)=>{ if(i>0) cx.lineTo(xp(i),yr(releases[i])); });
+  cx.strokeStyle='#00e5ff'; cx.lineWidth=2; cx.stroke();
+
+  // Dots
+  releases.forEach((v,i)=>{
+    cx.beginPath(); cx.arc(xp(i),yr(v),3,0,Math.PI*2);
+    cx.fillStyle='#00e5ff'; cx.fill();
+  });
+
+  // X labels
+  cx.fillStyle='#546e7a'; cx.font='9px Rajdhani,sans-serif'; cx.textAlign='center';
+  years.forEach((y,i)=>{ cx.fillText(y,xp(i),H-6); });
+
+  // Legend
+  cx.fillStyle='#00e5ff'; cx.font='bold 9px Rajdhani'; cx.textAlign='left';
+  cx.fillText('▬ Lanzamientos', PAD.l, H-8);
+  cx.fillStyle='#e040fb';
+  cx.fillText('▬ Ingresos USD M', PAD.l+100, H-8);
+})();
+
+</script>
+</body>
+</html>
